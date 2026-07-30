@@ -19,7 +19,7 @@ function MarketingLayout({ children }) {
       {children}
       <footer className="marketing-footer">
         <div className="footer-inner" style={{ justifyContent: 'center', textAlign: 'center' }}>
-          <p>© {new Date().getFullYear()} Campus-Y. Smart College Event Management Platform. All Rights Reserved. | Developed by Yash Gupta</p>
+          <p>© {new Date().getFullYear()} Campus-Y. All Rights Reserved. | Developed by Yash Gupta</p>
         </div>
       </footer>
     </div>

@@ -52,7 +52,7 @@ function StudentDashboard() {
       sidebarTitle="Campus-Y"
       navItems={studentNav}
       user={displayName}
-      role={profile.department_name || roleLabels[user?.role_id] || 'Student'}
+      role={/*profile.department_name ||*/ roleLabels[user?.role_id] || 'Student'}
     >
       {status.message && <Notice tone={status.tone}>{status.message}</Notice>}
       {status.loading && <Notice>Loading your dashboard from backend...</Notice>}
