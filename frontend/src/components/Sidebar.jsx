@@ -3,6 +3,7 @@ import Brand from './Brand'
 import Button from './Button'
 import Icon from './Icon'
 import { api, clearSession } from '../lib/api'
+import { supabase } from '../lib/supabaseClient'
 
 function Sidebar({ title, subtitle, navItems, action, isOpen, onToggle, onNavClick }) {
   const navigate = useNavigate()
@@ -12,6 +13,11 @@ function Sidebar({ title, subtitle, navItems, action, isOpen, onToggle, onNavCli
       await api.logout()
     } catch (e) {
       console.error('Logout failed:', e.message)
+    }
+    try {
+      await supabase?.auth.signOut()
+    } catch (e) {
+      console.error('Supabase sign-out failed:', e.message)
     }
     clearSession()
     navigate('/login')

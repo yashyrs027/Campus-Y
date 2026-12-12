@@ -4,6 +4,7 @@ const router = express.Router();
 
 // Controller
 const authController = require("../controllers/auth.controller");
+const googleAuthController = require("../controllers/googleAuth.controller");
 const {registerValidation,loginValidation,updateProfileValidation,changePasswordValidation,validate} = require("../validators/auth.validator");
 const authenticate = require("../middlewares/auth.middleware");
 
@@ -11,6 +12,10 @@ const authenticate = require("../middlewares/auth.middleware");
 
 const ROLES = require("../constants/roles");
 const authorize = require("../middlewares/rbac.middleware");
+
+// Google OAuth login (called by frontend after Supabase Google sign-in)
+router.post("/google", googleAuthController.googleLogin);
+
 // Register API
 router.post("/register", registerValidation, validate, authController.register);
 

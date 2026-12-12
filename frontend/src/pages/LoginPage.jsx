@@ -5,6 +5,7 @@ import Button from '../components/Button'
 import Icon from '../components/Icon'
 import Notice from '../components/Notice'
 import { api, dashboardPathForRole, saveSession } from '../lib/api'
+import { supabase } from '../lib/supabaseClient'
 
 const roleOptions = [
   ['Student', 6],
@@ -46,6 +47,86 @@ function LoginPage() {
   const updateField = (event) => {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
   }
+
+  // Initiate Google OAuth sign-in
+  const handleGoogleSignIn = async () => {
+    if (!supabase) {
+      setStatus({ loading: false, message: 'Google sign-in is not configured.', tone: 'danger' })
+      return
+    }
+
+    setStatus({ loading: true, message: 'Redirecting to Google sign-in...', tone: 'info' })
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}/login` },
+    })
+
+    if (error) {
+      setStatus({ loading: false, message: error.message || 'Failed to start Google sign-in.', tone: 'danger' })
+    }
+  }
+
+  // Exchange a Supabase OAuth session for a Campus-Y backend JWT
+  useEffect(() => {
+    if (!supabase) return
+
+    let active = true
+    let exchanging = false
+
+    const params = new URLSearchParams(window.location.search)
+    const oauthError = params.get('error_description') || params.get('error')
+    if (oauthError) {
+      setStatus({ loading: false, message: oauthError, tone: 'danger' })
+    }
+
+    const exchangeSupabaseSession = async (session) => {
+      if (!active || exchanging || !session?.access_token) return
+      exchanging = true
+      setStatus({ loading: true, message: 'Completing Google sign-in...', tone: 'info' })
+
+      try {
+        const backendSession = await api.googleLogin({
+          access_token: session.access_token,
+        })
+
+        if (!active) return
+        saveSession(backendSession)
+        navigate(dashboardPathForRole(backendSession.user.role_id), { replace: true })
+      } catch (error) {
+        await supabase.auth.signOut().catch(() => {})
+        if (active) {
+          exchanging = false
+          setStatus({
+            loading: false,
+            message: 'Google sign-in succeeded but backend login failed: ' + error.message,
+            tone: 'danger',
+          })
+        }
+      }
+    }
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN') && session) {
+        exchangeSupabaseSession(session)
+      }
+    })
+
+    supabase.auth.getSession().then(({ data: { session }, error }) => {
+      if (!active) return
+      if (error) {
+        setStatus({ loading: false, message: error.message, tone: 'danger' })
+        return
+      }
+      if (session) {
+        exchangeSupabaseSession(session)
+      }
+    })
+
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
+  }, [navigate])
 
   const submit = async (event) => {
     event.preventDefault()
@@ -202,7 +283,7 @@ function LoginPage() {
         <Button className="wide" disabled={status.loading} icon="arrowRight" type="submit">
           {status.loading ? 'Working...' : mode === 'login' ? 'Sign In to Campus-Y' : 'Create and Sign In'}
         </Button>
-        <button className="google-button" type="button">
+        <button className="google-button" disabled={status.loading} type="button" onClick={handleGoogleSignIn}>
           <Icon name="google" />
           Continue with Google
         </button>

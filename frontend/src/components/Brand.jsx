@@ -3,7 +3,7 @@ import Icon from './Icon'
 
 function Brand({ label = 'Campus-Y', subtitle, compact = false }) {
   return (
-    <Link className="brand" to="/">
+    <Link className="brand"  >
       <span className="brand-mark">
         <Icon name="building" />
       </span>
